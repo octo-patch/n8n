@@ -19,6 +19,32 @@ import type {
 import { minimaxTextModelOptions } from '../../helpers/modelOptions';
 import { apiRequest } from '../../transport';
 
+const textModelLocator: INodeProperties = {
+	displayName: 'Model',
+	name: 'modelId',
+	type: 'resourceLocator',
+	default: { mode: 'list', value: 'MiniMax-M3' },
+	required: true,
+	description: 'The model to use for generating the response',
+	modes: [
+		{
+			displayName: 'From List',
+			name: 'list',
+			type: 'list',
+			typeOptions: {
+				searchListMethod: 'modelSearch',
+				searchable: true,
+			},
+		},
+		{
+			displayName: 'ID',
+			name: 'id',
+			type: 'string',
+			placeholder: 'e.g. MiniMax-M4',
+		},
+	],
+};
+
 const properties: INodeProperties[] = [
 	{
 		displayName: 'Model',
@@ -47,34 +73,13 @@ const properties: INodeProperties[] = [
 		},
 	},
 	{
-		displayName: 'Model',
-		name: 'modelId',
-		type: 'resourceLocator',
-		default: { mode: 'list', value: 'MiniMax-M3' },
-		required: true,
-		description: 'The model to use for generating the response',
-		modes: [
-			{
-				displayName: 'From List',
-				name: 'list',
-				type: 'list',
-				typeOptions: {
-					searchListMethod: 'modelSearch',
-					searchable: true,
-				},
-			},
-			{
-				displayName: 'ID',
-				name: 'id',
-				type: 'string',
-				placeholder: 'e.g. MiniMax-M3',
-			},
-		],
-		displayOptions: {
-			show: {
-				'@version': [{ _cnd: { gte: 1.2 } }],
-			},
-		},
+		...textModelLocator,
+		displayOptions: { show: { '@version': [1.2] } },
+	},
+	{
+		...textModelLocator,
+		default: { mode: 'list', value: 'MiniMax-M4' },
+		displayOptions: { show: { '@version': [{ _cnd: { gte: 1.3 } }] } },
 	},
 	{
 		displayName: 'Messages',

@@ -1,5 +1,5 @@
 import type { IExecuteFunctions, IBinaryData } from 'n8n-workflow';
-import { requestPath } from 'n8n-workflow';
+import { NodeHelpers, requestPath } from 'n8n-workflow';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
 vi.mock('../transport', () => ({
@@ -68,10 +68,10 @@ describe('MiniMax Operations', () => {
 		vi.clearAllMocks();
 	});
 
-	it('should use version 1.2 for newly added nodes', () => {
+	it('should use version 1.3 for newly added nodes', () => {
 		expect(versionDescription).toMatchObject({
-			version: [1, 1.1, 1.2],
-			defaultVersion: 1.2,
+			version: [1, 1.1, 1.2, 1.3],
+			defaultVersion: 1.3,
 		});
 	});
 
@@ -154,24 +154,38 @@ describe('MiniMax Operations', () => {
 			});
 		});
 
-		it('should use a searchable resourceLocator for version 1.2 and later', () => {
-			const currentModelProperty = textMessageDescription.find(
+		it.each([
+			[1.2, 'MiniMax-M3'],
+			[1.3, 'MiniMax-M4'],
+		] as const)('should resolve the text model for version %s', (typeVersion, expectedModel) => {
+			const resolve = (modelId?: { mode: string; value: string }) =>
+				NodeHelpers.getNodeParameters(
+					versionDescription.properties,
+					{ resource: 'text', operation: 'message', ...(modelId && { modelId }) },
+					true,
+					false,
+					{ typeVersion },
+					versionDescription,
+				)?.modelId;
+
+			expect(resolve()).toMatchObject({ mode: 'list', value: expectedModel });
+			const saved = { mode: 'id', value: 'MiniMax-M2.7' };
+			expect(resolve(saved)).toMatchObject(saved);
+		});
+
+		it('should load both model lists from the selected credential', () => {
+			const locators = textMessageDescription.filter(
 				({ name, type }) => name === 'modelId' && type === 'resourceLocator',
 			);
-
-			expect(currentModelProperty).toMatchObject({
-				type: 'resourceLocator',
-				default: { mode: 'list', value: 'MiniMax-M3' },
-				modes: expect.arrayContaining([
+			expect(locators).toHaveLength(2);
+			for (const locator of locators) {
+				expect(locator.modes).toContainEqual(
 					expect.objectContaining({
 						name: 'list',
 						typeOptions: { searchListMethod: 'modelSearch', searchable: true },
 					}),
-				]),
-				displayOptions: {
-					show: expect.objectContaining({ '@version': [{ _cnd: { gte: 1.2 } }] }),
-				},
-			});
+				);
+			}
 		});
 
 		it('should send correct request body and return simplified response', async () => {
